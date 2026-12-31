@@ -1,0 +1,33 @@
+name: Build Beyonder mod
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build mod
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir="${RUNNER_TEMP}/neoforge-mdk"
+          git clone --depth 1 https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle.git "$build_dir"
+          rm -rf "$build_dir/src"
+          unzip -q beyonder-mod-1.21.1.zip 'src/*' -d "$build_dir"
+          cd "$build_dir"
+          ./gradlew --no-daemon -Pmod_id=beyonder -Pmod_name=Beyonder build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beyonder-mod-1.21.1
+          path: ${{ runner.temp }}/neoforge-mdk/build/libs/beyonder-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 7
